@@ -1,0 +1,21 @@
+# --- Secrets (never commit) ---
+.env
+
+# --- Runtime server data (world, mods, configs, logs, cache) ---
+/data/
+
+# --- World backups (large archives) ---
+/backups/
+
+# --- Logs ---
+*.log
+*.log.gz
+
+# --- Claude Code local settings (personal) ---
+.claude/settings.local.json
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db
+*.swp
+*~

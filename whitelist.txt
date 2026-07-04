@@ -1,0 +1,6 @@
+# Minecraft whitelist — one username per line.
+# Append a name, save the file, and the player is whitelisted within a few
+# seconds (no restart). Lines starting with # are ignored.
+# Removing a name here does NOT un-whitelist; to remove someone run:
+#   docker exec minecraft rcon-cli whitelist remove <Name>
+Simply
