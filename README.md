@@ -103,17 +103,19 @@ docker exec minecraft rcon-cli spark profiler start
 
 ## Whitelist — add friends by editing a file (no restart)
 
-The whitelist is **on and enforced**. To let a new friend in, just **append their exact
-username to `whitelist.txt`** (one per line) and save. The `whitelist-sync` sidecar
-watches that file and applies additions to the live server within ~5 seconds via RCON —
-no restart, no command needed. It resolves each player's correct offline UUID for you.
+The whitelist is **on and enforced**, and `whitelist.txt` is the **single source of
+truth**. Edit that file (one username per line) and the `whitelist-sync` sidecar applies
+it to the live server within ~5 seconds — no restart, no command.
 
-Notes:
-- **Add:** append the name to `whitelist.txt`. Done.
-- **Remove:** deleting a line does *not* un-whitelist (the sync is add-only). To remove
-  someone: `docker exec minecraft rcon-cli whitelist remove <Name>`
-- Check the sync is working: `docker compose logs -f whitelist-sync`
-- Names are case-insensitive on the server but keep them tidy in the file.
+- **Add:** append the exact username. **Remove:** delete its line. Both sync live.
+- **Case-sensitive!** This is an offline server, so a player's identity is a UUID
+  derived from the *exact* spelling of their username (including a real Mojang account's
+  capitalization). If the case is wrong, the UUID won't match and they'll be refused.
+- Under the hood the sidecar computes each player's **offline** UUID and writes
+  `data/whitelist.json`, then runs `whitelist reload`. It deliberately does **not** use
+  `rcon-cli whitelist add`, because on an offline server that resolves real accounts to
+  their *online* UUID — which never matches the offline UUID they actually join with.
+- Check it's working: `docker compose logs -f whitelist-sync`
 
 ## Internet access via playit.gg
 

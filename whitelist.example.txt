@@ -1,0 +1,7 @@
+# Minecraft whitelist — one EXACT username per line (case-sensitive!).
+# This file is the single source of truth: add a line to whitelist a player,
+# remove a line to un-whitelist them. Changes apply live within a few seconds,
+# no restart. Lines starting with # are ignored.
+# Case matters: on this offline server a player's identity is derived from the
+# exact spelling of their username, so it must match their account exactly.
+username

@@ -19,14 +19,18 @@ services:
 
       # --- Server flavor & version ---
       TYPE: "FABRIC"
-      VERSION: "26.2"            # newest stable; Krypton is marked optional below
+      VERSION: "26.2" # newest stable; Krypton is marked optional below
 
       # --- Offline / cracked mode so all friends can join ---
       ONLINE_MODE: "FALSE"
 
       # --- Performance ---
-      MEMORY: "6G"              # heap; leaves plenty of the 15 GB for the OS
-      USE_AIKAR_FLAGS: "true"   # tuned garbage-collection flags
+      MEMORY: "8G"
+      USE_AIKAR_FLAGS: "true"
+
+      # --- Gameplay defaults ---
+      VIEW_DISTANCE: "16"
+      SIMULATION_DISTANCE: "8"
 
       # --- Gameplay defaults ---
       MAX_PLAYERS: "10"
@@ -36,7 +40,7 @@ services:
 
       # --- Auto-pause: freeze the JVM to ~0% CPU when nobody is online ---
       ENABLE_AUTOPAUSE: "TRUE"
-      MAX_TICK_TIME: "-1"          # REQUIRED: disable watchdog so resume isn't killed
+      MAX_TICK_TIME: "-1" # REQUIRED: disable watchdog so resume isn't killed
       AUTOPAUSE_TIMEOUT_EST: "600" # pause 10 min after the last player leaves
       AUTOPAUSE_TIMEOUT_INIT: "600" # grace period after startup before first pause
 
@@ -52,7 +56,7 @@ services:
       ENFORCE_WHITELIST: "TRUE"
 
       # --- Mods (auto-downloaded from Modrinth, versions matched to VERSION) ---
-      MODRINTH_DOWNLOAD_DEPENDENCIES: "required"      # pulls Fabric API, etc.
+      MODRINTH_DOWNLOAD_DEPENDENCIES: "required" # pulls Fabric API, etc.
       MODRINTH_PROJECTS_DEFAULT_VERSION_TYPE: "release"
       MODRINTH_PROJECTS: |
         fabric-api
@@ -87,6 +91,7 @@ services:
     volumes:
       - ./scripts:/sync:ro
       - ./whitelist.txt:/whitelist.txt:ro
+      - ./data:/data # writes/reloads data/whitelist.json (offline UUIDs)
 
   # playit.gg tunnel — exposes the server to the internet without port-forwarding.
   playit:

@@ -1,5 +1,6 @@
 # --- Secrets (never commit) ---
 .env
+whitelist.txt
 
 # --- Runtime server data (world, mods, configs, logs, cache) ---
 /data/
