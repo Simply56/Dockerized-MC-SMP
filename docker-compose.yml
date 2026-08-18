@@ -25,7 +25,7 @@ services:
       ONLINE_MODE: "FALSE"
 
       # --- Performance ---
-      MEMORY: "8G"
+      MEMORY: "6G"
       USE_AIKAR_FLAGS: "true"
 
       # --- Gameplay defaults ---
