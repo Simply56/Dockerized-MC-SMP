@@ -1,12 +1,10 @@
 # Friends SMP — Dockerized Minecraft Server
 
-A Fabric-based, **offline-mode** Minecraft server for up to ~6 friends, running on an
-always-on laptop. All mods are **server-side only** — friends join with a plain
+All mods are **server-side only** — friends join with a plain
 **vanilla client**, nothing to install.
 
 - **Version:** Minecraft `26.2` (Fabric)
 - **Mode:** offline (`ONLINE_MODE=FALSE`) — no Mojang auth required
-- **Public address:** `purposes-unglazed.gl.joinmc.link` (via playit.gg — no port needed)
 - **Access:** whitelist-only, enforced (see [Whitelist](#whitelist--add-friends-by-editing-a-file-no-restart))
 - **Image:** [`itzg/minecraft-server`](https://docker-minecraft-server.readthedocs.io/)
 

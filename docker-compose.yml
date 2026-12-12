@@ -7,33 +7,29 @@ services:
     stdin_open: true
     restart: unless-stopped
     ports:
-      # Game port, published to the whole LAN (and later your tunnel).
       - "25565:25565"
       # RCON (admin console) is intentionally NOT published here — it stays
       # reachable only from inside the container via `docker exec ... rcon-cli`.
       # To also allow host-only tools, uncomment the loopback-bound mapping:
       # - "127.0.0.1:25575:25575"
     environment:
-      # --- Mojang EULA (required) ---
       EULA: "TRUE"
 
       # --- Server flavor & version ---
       TYPE: "FABRIC"
-      VERSION: "26.2" # newest stable; Krypton is marked optional below
-
-      # --- Offline / cracked mode so all friends can join ---
+      VERSION: "26.2" 
       ONLINE_MODE: "FALSE"
 
       # --- Performance ---
-      MEMORY: "6G"
+      MEMORY: "5G"
       USE_AIKAR_FLAGS: "true"
 
       # --- Gameplay defaults ---
-      VIEW_DISTANCE: "16"
+      VIEW_DISTANCE: "12"
       SIMULATION_DISTANCE: "8"
 
       # --- Gameplay defaults ---
-      MAX_PLAYERS: "10"
+      MAX_PLAYERS: "6"
       DIFFICULTY: "normal"
       MOTD: "Friends SMP - Fabric (offline)"
       TZ: "Europe/Bratislava"
@@ -62,15 +58,19 @@ services:
         fabric-api
         lithium
         ferrite-core
-        krypton?
+        krypton
         c2me-fabric?
         scalablelux
         alternate-current
         spark
         chunky
         no-chat-reports
+        sodium
+        snowy-weather       
     volumes:
       - ./data:/data
+    tmpfs:
+      - /data/logs
 
   # whitelist-sync — watches ./whitelist.txt and applies additions to the live
   # server via RCON, so you just append a name to that file (no restart, no command).
