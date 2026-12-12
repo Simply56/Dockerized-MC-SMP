@@ -32,7 +32,9 @@ docker compose pull && docker compose up -d   # upgrade the image
 
 - **Over the internet:** `purposes-unglazed.gl.joinmc.link` — no port needed (an SRV
   record points at the tunnel behind the scenes). Keep this address among friends.
-- **Same network (LAN):** `192.168.0.156:25565`
+- **Same network (LAN):** `192.168.0.195:25565` (DHCP-assigned: if it stops working,
+  check `hostname -I` on the server)
+- **Tailscale:** `100.109.0.119:25565` (only for devices on the tailnet)
 
 Everyone must be **on the whitelist** and use a **`26.4`** client to match the server.
 
