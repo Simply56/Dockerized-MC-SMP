@@ -3,7 +3,7 @@
 All mods are **server-side only** — friends join with a plain
 **vanilla client**, nothing to install.
 
-- **Version:** Minecraft `26.2` (Fabric)
+- **Version:** Minecraft `26.4` (Fabric)
 - **Mode:** offline (`ONLINE_MODE=FALSE`) — no Mojang auth required
 - **Access:** whitelist-only, enforced (see [Whitelist](#whitelist--add-friends-by-editing-a-file-no-restart))
 - **Image:** [`itzg/minecraft-server`](https://docker-minecraft-server.readthedocs.io/)
@@ -11,7 +11,7 @@ All mods are **server-side only** — friends join with a plain
 ## Quick start
 
 ```bash
-cd ~/MinecraftServer
+cd ~/Dockerized-MC-SMP
 docker compose up -d          # start (first run downloads server + mods; give it a few min)
 docker compose logs -f        # watch startup / progress
 ```
@@ -34,28 +34,34 @@ docker compose pull && docker compose up -d   # upgrade the image
   record points at the tunnel behind the scenes). Keep this address among friends.
 - **Same network (LAN):** `192.168.0.156:25565`
 
-Everyone must be **on the whitelist** and use a **`26.2`** client to match the server.
+Everyone must be **on the whitelist** and use a **`26.4`** client to match the server.
 
-> **Note:** ViaVersion (client-version bridging) was left out — on `26.2` it only has
-> unstable _alpha_ builds, and `26.2` is already the newest version so there's nothing
-> newer to bridge. It can be added later once it ships a stable release for this version.
+> **Note:** ViaVersion (lets other client versions join) is not installed. Add it if
+> friends can't all be on the same client version.
 
 ## Mods included
 
 | Category        | Mods                                                                  |
 | --------------- | --------------------------------------------------------------------- |
 | Library         | Fabric API _(auto-pulled as a dependency)_                            |
-| Performance     | Lithium, FerriteCore, Krypton\*, C2ME, ScalableLux, Alternate Current |
+| Performance     | Lithium, FerriteCore, Krypton, Alternate Current, C2ME\*, ScalableLux\* |
+| Gameplay        | Kinda Winter Mode – Vanilla Foliage (snow everywhere, frozen water)   |
 | Tools           | spark (profiler), Chunky (world pre-gen)                              |
-| Quality of life | No Chat Reports                                                       |
+| Quality of life | No Chat Reports\*                                                     |
 
-\* **Krypton** and **C2ME** are marked optional (`krypton?`, `c2me-fabric?` in the compose
-file) and are **currently skipped** — on `26.2` they only have pre-release (alpha/beta)
-builds, and we avoid pulling unstable jars. The server won't fail to start over them, and
-each is re-checked on every restart, so it'll be picked up automatically once a stable
-`26.2` build exists. Heads-up: C2ME has been beta-only across the whole `26.x` line (last
-stable was for `1.21.11`, Dec 2025), so don't count on it returning soon. World-gen lag is
-better addressed with **Chunky** pre-generation (see [Common admin tasks](#common-admin-tasks)).
+\* **Optional** (trailing `?` in the compose file) and **currently skipped on `26.4`**:
+C2ME and ScalableLux only have alpha builds, and No Chat Reports has no `26.4` build yet
+(it does little on an offline server anyway). The server starts without them, and each
+is re-checked on every restart, so it's picked up automatically once a stable `26.4`
+build exists. World-gen lag is better addressed with **Chunky** pre-generation (see
+[Common admin tasks](#common-admin-tasks)).
+
+**Winter mod:** until 26.2 this used *Snowy Weather*, which has no `26.4` build. *Kinda
+Winter Mode – Vanilla Foliage* does the same thing (every biome's temperature set to 0,
+so it snows everywhere and water freezes, in old chunks too) while keeping vanilla grass
+colours. Both are biome overrides, so **never enable both at once**. To switch back
+later, swap `kinda-winter-mode-vanilla-foliage` for `snowy-weather` in the mod list.
+Snow and ice that already fell stay either way.
 
 Mods are fetched by the container from Modrinth, with versions auto-matched to the
 server version and dependencies resolved. To add/remove mods, edit `MODRINTH_PROJECTS`
@@ -82,6 +88,9 @@ You can also attach to the live server console: `docker attach minecraft`
 ## Common admin tasks
 
 ```bash
+# Who's online right now (safe while auto-paused: reports 0 without waking it)
+./players.sh
+
 # Make yourself an operator (admin)
 docker exec minecraft rcon-cli op YourName
 
@@ -147,6 +156,8 @@ Manual, on-demand world backups via `./backup.sh`:
   way, and never wakes the server.
 - Excludes regenerable data (mods, libraries, cache, logs, jars); keeps world + configs.
 - Prunes archives older than **7 days** automatically (edit `KEEP_DAYS` in the script).
+- Then mirrors `./backups/` to `oracle:~/mc-backups/` with rsync `--delete-after`, so
+  the remote copy is pruned the same way. A failed sync only prints a warning.
 
 **Restore** (overwrites the current world):
 
@@ -156,8 +167,12 @@ tar xzf backups/world-YYYYmmdd-HHMMSS.tgz -C data
 docker compose up -d mc
 ```
 
+> **Version note:** Minecraft can't load a world after it has been opened by a newer
+> version. `world-20261212-172643.tgz` and older backups are `26.2` worlds: restore them
+> only with `VERSION: "26.2"` (the `snapshot/mc-26.2` git branch).
+
 > Want it automatic? Add a daily host cron entry (the script handles the paused server on
-> its own): `0 4 * * * cd ~/MinecraftServer && ./backup.sh >> backups/backup.log 2>&1`
+> its own): `0 4 * * * cd ~/Dockerized-MC-SMP && ./backup.sh >> backups/backup.log 2>&1`
 
 ## Files
 
@@ -165,7 +180,10 @@ docker compose up -d mc
 - `.env` — RCON password + playit secret key (keep private)
 - `whitelist.txt` — editable whitelist (single source of truth); append a name to add a friend
 - `scripts/whitelist-sync.sh` — the watcher used by the `whitelist-sync` service
-- `backup.sh` — manual world backup (writes to `./backups/`)
+- `backup.sh` — manual world backup (writes to `./backups/`, mirrors to `oracle`)
+- `players.sh` — prints who's currently online
 - `backups/` — timestamped world archives (auto-pruned after 7 days)
 - `wipe-logs.sh` — clears Minecraft + Docker logs without a restart (Docker part needs sudo)
-- `data/` — world, configs, mods, logs (created on first run)
+- `data/` — world, configs, mods (created on first run). `data/logs` is a RAM-only
+  tmpfs inside the container, so server log files are lost on every restart; use
+  `docker compose logs` for history.

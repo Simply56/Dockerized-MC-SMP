@@ -1,11 +1,17 @@
 services:
   mc:
     image: itzg/minecraft-server:latest
+    # Re-check for a newer image at most once a day on `docker compose up`, so
+    # Java/security fixes in the image don't silently go stale for months.
+    pull_policy: daily
     container_name: minecraft
     # Keep the console interactive so `docker attach minecraft` works.
     tty: true
     stdin_open: true
     restart: unless-stopped
+    # Must exceed STOP_DURATION (image default 60s) so a slow world save on
+    # shutdown/reboot isn't SIGKILLed by Docker's default 10s timeout.
+    stop_grace_period: 90s
     ports:
       - "25565:25565"
       # RCON (admin console) is intentionally NOT published here — it stays
@@ -17,18 +23,18 @@ services:
 
       # --- Server flavor & version ---
       TYPE: "FABRIC"
-      VERSION: "26.2" 
+      VERSION: "26.4"
       ONLINE_MODE: "FALSE"
 
       # --- Performance ---
-      MEMORY: "5G"
+      # Host has 7.2 GiB total. The JVM needs ~25% on top of the heap for
+      # non-heap memory, and the OS/Docker/playit need the rest.
+      MEMORY: "4G"
       USE_AIKAR_FLAGS: "true"
 
       # --- Gameplay defaults ---
       VIEW_DISTANCE: "12"
       SIMULATION_DISTANCE: "8"
-
-      # --- Gameplay defaults ---
       MAX_PLAYERS: "6"
       DIFFICULTY: "normal"
       MOTD: "Friends SMP - Fabric (offline)"
@@ -52,6 +58,9 @@ services:
       ENFORCE_WHITELIST: "TRUE"
 
       # --- Mods (auto-downloaded from Modrinth, versions matched to VERSION) ---
+      # A trailing `?` marks a mod optional: skipped with a warning if it has no
+      # stable build for VERSION, and picked up automatically on a later restart.
+      # All must be server-side: friends join with a plain vanilla client.
       MODRINTH_DOWNLOAD_DEPENDENCIES: "required" # pulls Fabric API, etc.
       MODRINTH_PROJECTS_DEFAULT_VERSION_TYPE: "release"
       MODRINTH_PROJECTS: |
@@ -60,20 +69,21 @@ services:
         ferrite-core
         krypton
         c2me-fabric?
-        scalablelux
+        scalablelux?
         alternate-current
         spark
         chunky
-        no-chat-reports
-        sodium
-        snowy-weather       
+        no-chat-reports?
+        kinda-winter-mode-vanilla-foliage
     volumes:
       - ./data:/data
     tmpfs:
-      - /data/logs
+      # Owned by the server's uid/gid (1000), otherwise log4j can't write
+      # logs/latest.log ("Permission denied") and file logging is lost.
+      - /data/logs:uid=1000,gid=1000,mode=0755
 
-  # whitelist-sync — watches ./whitelist.txt and applies additions to the live
-  # server via RCON, so you just append a name to that file (no restart, no command).
+  # whitelist-sync — watches ./whitelist.txt and applies it to the live server
+  # via RCON, so you just edit that file (no restart, no command).
   # Reuses the already-pulled server image purely as a toolbox (it has rcon-cli + bash).
   whitelist-sync:
     image: itzg/minecraft-server:latest
@@ -95,7 +105,7 @@ services:
 
   # playit.gg tunnel — exposes the server to the internet without port-forwarding.
   playit:
-    image: ghcr.io/playit-cloud/playit-agent:0.17
+    image: ghcr.io/playit-cloud/playit-agent:2.1
     container_name: playit
     # Host networking so the agent can reach the server on 127.0.0.1:25565.
     network_mode: host

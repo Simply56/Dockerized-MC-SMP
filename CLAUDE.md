@@ -5,9 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 An operations repo (not an application) that runs a **Fabric Minecraft server for friends**
-via Docker Compose on an always-on laptop. There is no build/test/lint step — work here is
+via Docker Compose on an always-on HP mini PC (`hp-minipc`, 2-core i3, 7.2 GiB RAM, so keep
+the heap at about 4G). There is no build/test/lint step — work here is
 editing `docker-compose.yml` / helper scripts and driving the running containers. Minecraft
-is pinned to version **`26.2`**, offline mode, whitelist-enforced, exposed to the internet
+is pinned to version **`26.4`**, offline mode, whitelist-enforced, exposed to the internet
 through a playit.gg tunnel at `purposes-unglazed.gl.joinmc.link`.
 
 ## Common commands
@@ -19,7 +20,8 @@ docker compose logs -f mc       # live server console (also: playit, whitelist-s
 docker compose restart mc       # restart just the server (also re-checks Modrinth for mod updates)
 
 docker exec minecraft rcon-cli <cmd>      # run a server console command (e.g. list, op, say, stop)
-./backup.sh                     # manual world backup -> ./backups (keeps 7 days)
+./players.sh                    # who's online (reports 0 without waking an auto-paused server)
+./backup.sh                     # manual world backup -> ./backups (keeps 7 days), rsync to oracle
 ./wipe-logs.sh                  # clear Minecraft + Docker logs (Docker part needs sudo)
 ```
 
@@ -42,18 +44,31 @@ apply to the offline UUID they actually join as. Always do it via a live connect
 running server derives the correct UUID (this is exactly what `whitelist-sync` relies on).
 
 **Whitelist source of truth = `whitelist.txt`.** The `whitelist-sync` sidecar
-(`scripts/whitelist-sync.sh`) polls that file and runs live `rcon-cli whitelist add` for each
-name (add-only; removals are manual via `rcon-cli whitelist remove`). Do **not** add a
+(`scripts/whitelist-sync.sh`) polls that file every 5s, rewrites `data/whitelist.json` with
+each name's **offline** UUID, then runs `whitelist reload` over RCON. Adds and removals both
+sync. It deliberately avoids `rcon-cli whitelist add`, which would store the online UUID.
+Names are case-sensitive. Do **not** add a
 `WHITELIST` env to `docker-compose.yml` — it duplicates/competes with the file. The compose
 keeps only `ENABLE_WHITELIST` / `ENFORCE_WHITELIST`.
 
 **Mods are auto-downloaded at container start.** `MODRINTH_PROJECTS` in `docker-compose.yml`
 lists Modrinth slugs; the image resolves the newest build matching `TYPE=FABRIC` + `VERSION`,
 pulls dependencies (Fabric API), and re-checks on every start. A slug with a trailing `?`
-(currently `krypton?`, `c2me-fabric?`) is optional — skipped with a warning if no compatible
-build exists, rather than failing startup. These two have no stable `26.2` build yet and will
-be picked up automatically once one is published. Bumping `VERSION` can strand mods that lack
-a build for the new version — change it deliberately.
+(currently `c2me-fabric?`, `scalablelux?`, `no-chat-reports?`) is optional — skipped with a
+warning if no stable build exists, rather than failing startup, and picked up automatically
+once one is published. Bumping `VERSION` can strand mods that lack a build for the new
+version — check Modrinth for every mod first, then test on a **copy** of `data/` in a
+throwaway compose project with no ports or tunnel. A world can't be downgraded once a
+newer version has opened it. Every mod must work server-side only (friends use vanilla
+clients), so check Modrinth's `server_side`/`client_side` fields: client-only mods like
+Sodium are silently skipped by Fabric and are just dead weight.
+
+**Winter mod = biome override.** `kinda-winter-mode-vanilla-foliage` replaced `snowy-weather`
+at the 26.4 upgrade, because Snowy Weather had no 26.4 build. Both override vanilla biome
+definitions, so never enable both at once. `Missing data pack snowy_weather` at startup is harmless.
+
+**`data/logs` is a tmpfs** owned by uid/gid 1000. Without `uid=1000,gid=1000` log4j fails
+with `logs/latest.log (Permission denied)`.
 
 **Auto-pause interactions.** The server freezes its JVM when empty (`ENABLE_AUTOPAUSE`), which
 requires `MAX_TICK_TIME=-1` (watchdog disabled, so resume isn't killed). Consequences: the
