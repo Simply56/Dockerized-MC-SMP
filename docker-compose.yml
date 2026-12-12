@@ -61,6 +61,11 @@ services:
       # A trailing `?` marks a mod optional: skipped with a warning if it has no
       # stable build for VERSION, and picked up automatically on a later restart.
       # All must be server-side: friends join with a plain vanilla client.
+      # snowy-weather is pinned to its 1.3.3 beta by version ID (9aHCK9od, built for
+      # 26.4 snapshots); a version ID bypasses the 26.4 compatibility check. Pure data
+      # pack matching vanilla 26.4 biome structure. Switch back to plain
+      # `snowy-weather` once a stable 26.4 release exists.
+      # (Comments must stay up here: inside the `|` block below they'd be mod names.)
       MODRINTH_DOWNLOAD_DEPENDENCIES: "required" # pulls Fabric API, etc.
       MODRINTH_PROJECTS_DEFAULT_VERSION_TYPE: "release"
       MODRINTH_PROJECTS: |
@@ -74,7 +79,7 @@ services:
         spark
         chunky
         no-chat-reports?
-        kinda-winter-mode-vanilla-foliage
+        snowy-weather:9aHCK9od
     volumes:
       - ./data:/data
     tmpfs:

@@ -47,7 +47,7 @@ Everyone must be **on the whitelist** and use a **`26.4`** client to match the s
 | --------------- | --------------------------------------------------------------------- |
 | Library         | Fabric API _(auto-pulled as a dependency)_                            |
 | Performance     | Lithium, FerriteCore, Krypton, Alternate Current, C2ME\*, ScalableLux\* |
-| Gameplay        | Kinda Winter Mode – Vanilla Foliage (snow everywhere, frozen water)   |
+| Gameplay        | Snowy Weather† (snow everywhere, frozen water, white grass/leaves)    |
 | Tools           | spark (profiler), Chunky (world pre-gen)                              |
 | Quality of life | No Chat Reports\*                                                     |
 
@@ -58,12 +58,13 @@ is re-checked on every restart, so it's picked up automatically once a stable `2
 build exists. World-gen lag is better addressed with **Chunky** pre-generation (see
 [Common admin tasks](#common-admin-tasks)).
 
-**Winter mod:** until 26.2 this used *Snowy Weather*, which has no `26.4` build. *Kinda
-Winter Mode – Vanilla Foliage* does the same thing (every biome's temperature set to 0,
-so it snows everywhere and water freezes, in old chunks too) while keeping vanilla grass
-colours. Both are biome overrides, so **never enable both at once**. To switch back
-later, swap `kinda-winter-mode-vanilla-foliage` for `snowy-weather` in the mod list.
-Snow and ice that already fell stay either way.
+† **Snowy Weather is pinned to its `1.3.3` beta** (`snowy-weather:9aHCK9od`): it has no
+stable `26.4` release yet, and the beta was built for 26.4 snapshots. It's a pure data
+pack (biome temperatures below zero, white grass/leaves colours sent to vanilla clients,
+snow piling up to 8 layers) and its biome files match vanilla 26.4's structure. Once a
+stable 26.4 release appears, change the entry back to plain `snowy-weather`.
+Fallback if it ever breaks: `kinda-winter-mode-vanilla-foliage` (snow, but vanilla green
+grass). Both override the same biomes, so **never enable both at once**.
 
 Mods are fetched by the container from Modrinth, with versions auto-matched to the
 server version and dependencies resolved. To add/remove mods, edit `MODRINTH_PROJECTS`

@@ -63,9 +63,12 @@ newer version has opened it. Every mod must work server-side only (friends use v
 clients), so check Modrinth's `server_side`/`client_side` fields: client-only mods like
 Sodium are silently skipped by Fabric and are just dead weight.
 
-**Winter mod = biome override.** `kinda-winter-mode-vanilla-foliage` replaced `snowy-weather`
-at the 26.4 upgrade, because Snowy Weather had no 26.4 build. Both override vanilla biome
-definitions, so never enable both at once. `Missing data pack snowy_weather` at startup is harmless.
+**Winter mod = biome override.** Snowy Weather is pinned by version ID
+(`snowy-weather:9aHCK9od`, its 1.3.3 beta built for 26.4 snapshots) because it has no
+stable 26.4 release. Its white grass/leaves look comes from hard-coded `grass_color` /
+`foliage_color` in its biome files, so it works on vanilla clients. Unpin once a stable
+26.4 release exists. Fallback: `kinda-winter-mode-vanilla-foliage`. Never enable two
+biome-override packs at once. A `Missing data pack ...` warning at startup is harmless.
 
 **`data/logs` is a tmpfs** owned by uid/gid 1000. Without `uid=1000,gid=1000` log4j fails
 with `logs/latest.log (Permission denied)`.
