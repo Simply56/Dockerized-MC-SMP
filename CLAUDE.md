@@ -21,7 +21,7 @@ docker compose restart mc       # restart just the server (also re-checks Modrin
 
 docker exec minecraft rcon-cli <cmd>      # run a server console command (e.g. list, op, say, stop)
 ./players.sh                    # who's online (reports 0 without waking an auto-paused server)
-./backup.sh                     # manual world backup -> ./backups (keeps 7 days), rsync to oracle
+./backup.sh                     # world backup -> ./backups (KEEP_DAYS=4), rsync to oracle; cron runs it daily 04:00
 ./wipe-logs.sh                  # clear Minecraft + Docker logs (Docker part needs sudo)
 ```
 

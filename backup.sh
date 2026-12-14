@@ -1,19 +1,29 @@
 #!/usr/bin/env bash
-# Manual world backup for the Minecraft server. Run whenever you want a snapshot:
+# World backup for the Minecraft server. Runs daily at 04:00 from cron (see README),
+# and can be run by hand any time:
 #   ./backup.sh
 #
 # - If the server is awake, it flushes the world (save-off/save-all) for a
 #   consistent snapshot, then resumes saving (save-on).
 # - If the server is auto-paused (empty), the on-disk world is already quiesced,
 #   so it archives directly without needing RCON.
-# - Keeps the last KEEP_DAYS days of backups in ./backups and prunes older ones.
+# - Prunes archives more than KEEP_DAYS full days old (find -mtime +N), so with
+#   daily runs the newest KEEP_DAYS+1 backups are kept.
 set -euo pipefail
 cd "$(dirname "$0")"
+
+# Only one run at a time: cron and a manual run must not overlap.
+exec 9<"$0"
+if ! flock -n 9; then
+  echo "[backup] $(date -Is) another backup is still running — skipping"
+  exit 0
+fi
+echo "[backup] $(date -Is) start"
 
 CONTAINER="minecraft"
 DATA="./data"
 BACKUP_DIR="./backups"
-KEEP_DAYS=7
+KEEP_DAYS=4
 REMOTE_HOST="oracle"
 REMOTE_DIR="~/mc-backups/"
 

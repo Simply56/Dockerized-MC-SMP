@@ -146,7 +146,8 @@ dashboard to get a public address.
 
 ## Backups
 
-Manual, on-demand world backups via `./backup.sh`:
+`./backup.sh` runs **daily at 04:00** (hp-minipc local time) from the `srsen` user's
+crontab, and can also be run by hand:
 
 ```bash
 ./backup.sh
@@ -158,7 +159,10 @@ Manual, on-demand world backups via `./backup.sh`:
   (empty), the on-disk world is already quiesced, so it archives directly — works either
   way, and never wakes the server.
 - Excludes regenerable data (mods, libraries, cache, logs, jars); keeps world + configs.
-- Prunes archives older than **7 days** automatically (edit `KEEP_DAYS` in the script).
+- Prunes archives more than `KEEP_DAYS` (**4**) full days old, which leaves the 5 newest
+  daily backups (about 16 GB). Edit `KEEP_DAYS` in the script to change it.
+- Only one run at a time: a run started while another is still going exits right away.
+- Cron runs append their output to `backups/backup.log`.
 - Then mirrors `./backups/` to `oracle:~/mc-backups/` with rsync `--delete-after`, so
   the remote copy is pruned the same way. A failed sync only prints a warning.
 
@@ -174,8 +178,12 @@ docker compose up -d mc
 > version. `world-20261212-172643.tgz` and older backups are `26.2` worlds: restore them
 > only with `VERSION: "26.2"` (the `snapshot/mc-26.2` git branch).
 
-> Want it automatic? Add a daily host cron entry (the script handles the paused server on
-> its own): `0 4 * * * cd ~/Dockerized-MC-SMP && ./backup.sh >> backups/backup.log 2>&1`
+**Cron entry** (`crontab -l` on hp-minipc). The crontab isn't stored in this repo, so on
+a new machine recreate it from here:
+
+```
+0 4 * * * cd /home/srsen/Dockerized-MC-SMP && ./backup.sh >> backups/backup.log 2>&1
+```
 
 ## Files
 
@@ -183,9 +191,9 @@ docker compose up -d mc
 - `.env` — RCON password + playit secret key (keep private)
 - `whitelist.txt` — editable whitelist (single source of truth); append a name to add a friend
 - `scripts/whitelist-sync.sh` — the watcher used by the `whitelist-sync` service
-- `backup.sh` — manual world backup (writes to `./backups/`, mirrors to `oracle`)
+- `backup.sh` — world backup, daily via cron (writes to `./backups/`, mirrors to `oracle`)
 - `players.sh` — prints who's currently online
-- `backups/` — timestamped world archives (auto-pruned after 7 days)
+- `backups/` — timestamped world archives (auto-pruned after 4 days) + `backup.log`
 - `wipe-logs.sh` — clears Minecraft + Docker logs without a restart (Docker part needs sudo)
 - `data/` — world, configs, mods (created on first run). `data/logs` is a RAM-only
   tmpfs inside the container, so server log files are lost on every restart; use
